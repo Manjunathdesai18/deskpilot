@@ -27,12 +27,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
       - uses: github/codeql-action/init@v3
         with:
           languages: ${{ matrix.language }}
           queries: security-extended
-      - uses: github/codeql-action/autobuild@v3
+      # The repository has no root Maven project: the API and the worker are
+      # independent modules. Build both so CodeQL's tracing extractor sees
+      # every Java source file.
+      - name: Build Java modules
+        if: matrix.language == 'java-kotlin'
+        run: |
+          (cd backend && ./mvnw -B -ntp -DskipTests package)
+          (cd ai-worker && ./mvnw -B -ntp -DskipTests package)
       - uses: github/codeql-action/analyze@v3
         with:
           category: "/language:${{ matrix.language }}"
