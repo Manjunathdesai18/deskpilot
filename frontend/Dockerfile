@@ -14,4 +14,4 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /web/dist /usr/share/nginx/html
 EXPOSE 80
 HEALTHCHECK --interval=15s --timeout=3s --retries=5 \
-  CMD wget -qO- http://localhost/healthz >/dev/null || exit 1
+  CMD wget -qO- http://127.0.0.1/healthz >/dev/null || exit 1

@@ -14,8 +14,8 @@ containers.
 
 The AI path has different operational characteristics from request serving:
 model calls take seconds rather than milliseconds, can time out, need retries,
-and scale independently of HTTP traffic. A single slow provider must not consume
-request threads or hold database transactions open.
+and scale independently of HTTP traffic. A single slow provider should not block
+email ingestion or hold database transactions open.
 
 ## Decision
 
@@ -41,8 +41,8 @@ in-process (`AI_IN_PROCESS=true`) for local development, using the same service.
   There is no distributed transaction or saga to reason about.
 - Local development is one command. Debugging crosses no network boundary.
 - Module tests catch accidental coupling before it becomes a rewrite.
-- The AI worker scales, retries, and fails independently; a provider outage
-  produces lag and dead letters rather than API thread exhaustion.
+- Triage triggers are retried independently of ingestion; a worker outage
+  produces lag and dead letters instead of failing the inbound webhook.
 
 **Negative**
 
@@ -52,12 +52,18 @@ in-process (`AI_IN_PROCESS=true`) for local development, using the same service.
 - The worker calls back into the API rather than reading the database directly,
   adding one network hop. This is intentional: tenant scoping, guardrails, and
   audit stay in one place.
+- The provider call executes inside the API's internal triage endpoint, so slow
+  model responses still occupy API request threads. The worker decouples the
+  trigger and retry path, not the provider latency. Extracting the provider call
+  into the worker is the next step if triage volume grows.
 
 ## Alternatives considered
 
 - **Microservices per domain.** Rejected: distributed transactions for ticket
   writes, more deployment surface, and no scaling need at this stage.
-- **Triage inside the API only.** Rejected: LLM latency and retry storms would
-  share request threads and make capacity planning opaque.
+- **Triage inside the API only.** Rejected for the Docker profile: retry storms
+  and event fan-out would share request threads with ticket APIs. The current
+  worker still re-enters the API for the provider call, so this is a partial
+  mitigation rather than a full extraction.
 - **Worker writes the database directly.** Rejected: duplicates tenant-scoping
   and guardrail logic, and bypasses the audit trail.

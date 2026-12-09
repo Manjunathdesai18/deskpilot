@@ -16,7 +16,7 @@
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![Status](https://img.shields.io/badge/status-in_development-yellow)
 
-> Customer emails become tickets. An SLA engine enforces deadlines. An AI worker triages, prioritises, and drafts replies with citations. Agents work a real-time inbox — all inside strict tenant boundaries.
+> Customer emails become tickets. An SLA engine enforces deadlines. An AI triage pipeline categorises, prioritises, and drafts replies with citations. Agents work a real-time inbox — all inside strict tenant boundaries.
 
 ![DeskPilot agent inbox](docs/screenshots/inbox.png)
 
@@ -106,13 +106,12 @@ flowchart LR
     API --> REDIS
     API -->|"transactional outbox"| KAFKA
     KAFKA --> WORKER
-    WORKER --> AI
-    WORKER --> PG
-    WORKER --> KAFKA
-    KAFKA -->|"ticket.triaged"| API
+    WORKER -->|"internal triage endpoint"| API
+    API --> AI
+    API -->|"ticket.triaged"| KAFKA
 ```
 
-The API is a **modular monolith** (Spring Modulith) with enforced module boundaries: `identity`, `tickets`, `sla`, `knowledge`, `ai`, `notifications`, `analytics`, `audit`, `shared`. A single **AI worker** is extracted because LLM calls have different latency, failure, and scaling characteristics from request-serving code — not because microservices are fashionable.
+The API is a **modular monolith** (Spring Modulith) with enforced module boundaries: `identity`, `tickets`, `sla`, `knowledge`, `ai`, `notifications`, `analytics`, `audit`, `shared`. A single **AI worker** consumes `ticket.created` events and calls the API's internal triage endpoint, keeping retries out of the ingestion request path while tenant scoping, guardrails, and audit stay in one place. The provider call itself still executes in the API; extracting it into the worker is tracked as a scale-out step, not claimed as done.
 
 Writes and events commit atomically through an **outbox table**; Kafka carries `ticket.created`, `ticket.triaged`, `ticket.replied`, and `sla.breached`. Consumers are idempotent on event ID. The real-time layer writes every event to a persisted log for replay and broadcasts to connected agents in-process; Redis pub/sub is the seam for multi-instance fan-out.
 
@@ -136,7 +135,7 @@ Writes and events commit atomically through an **outbox table**; Kafka carries `
 
 ### 1. Modular monolith, one worker — [ADR-0001](docs/adr/0001-modular-monolith.md)
 
-Module boundaries are verified in CI with Spring Modulith; extraction is possible later without a rewrite. The AI worker is the only separate deployable because LLM latency and retry behaviour should not share a thread pool with ticket APIs.
+Module boundaries are verified in CI with Spring Modulith; extraction is possible later without a rewrite. The AI worker is the only separate deployable because triage retries and event consumption should scale independently of the HTTP API. It currently calls back into the API's internal endpoint, so provider latency still lands on API threads — an explicit trade-off documented in the ADR.
 
 ### 2. Transactional outbox — [ADR-0004](docs/adr/0004-transactional-outbox.md)
 
@@ -185,9 +184,12 @@ Accuracy will be measured on a hand-labelled 100-ticket target set; the methodol
 ```bash
 git clone https://github.com/Manjunathdesai18/deskpilot.git
 cd deskpilot
-cp .env.example .env
+cp .env.example infra/.env       # Compose reads .env from the Compose project directory
 docker compose -f infra/docker-compose.yml up --build
 ```
+
+> The `.env` file must sit next to `infra/docker-compose.yml`; the file at the
+> repository root is a template, not the file Compose loads.
 
 First boot runs Flyway migrations and seeds the demo workspace (~60 seconds).
 

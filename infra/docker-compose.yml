@@ -92,7 +92,7 @@ services:
       context: ../backend
     environment:
       SPRING_PROFILES_ACTIVE: docker
-      DATABASE_URL: jdbc:postgresql://postgres:5432/deskpilot
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-deskpilot}
       POSTGRES_USER: ${POSTGRES_USER:-deskpilot}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deskpilot}
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-please-32chars-min}

@@ -4,6 +4,7 @@ import java.time.Duration;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -22,6 +23,7 @@ public class TriageClient {
     private final RestClient restClient;
     private final WorkerProperties properties;
 
+    @Autowired
     public TriageClient(WorkerProperties properties) {
         this(properties, RestClient.builder()
                 .baseUrl(trimTrailingSlash(properties.apiBaseUrl()))

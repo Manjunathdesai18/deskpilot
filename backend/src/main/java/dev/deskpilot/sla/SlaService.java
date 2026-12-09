@@ -31,10 +31,11 @@ public class SlaService {
     }
 
     /**
-     * Opens a fresh transaction after the ticket commit so the SLA clock always exists for
-     * a persisted ticket and cannot be lost with the completed persistence context.
+     * Applies the SLA policy inside the ticket-creation transaction. Joining the caller
+     * (instead of starting REQUIRES_NEW after commit) avoids holding two pooled
+     * connections per request and keeps the ticket and its deadlines atomic.
      */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(propagation = Propagation.REQUIRED)
     public void startForNewTicket(UUID tenantId, UUID ticketId, TicketPriority priority, Instant createdAt) {
         applyPolicy(tenantId, ticketId, priority, createdAt);
     }
