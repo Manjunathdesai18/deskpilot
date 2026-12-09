@@ -1,0 +1,30 @@
+# Java / Maven
+target/
+*.class
+*.log
+.mvn/timing.properties
+
+# Node
+node_modules/
+dist/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Environment and local state
+.env
+.env.local
+data/
+backend/data/
+*.h2.db
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Generated artefacts
+docs/screenshots/*.tmp.png
+loadtest/results/

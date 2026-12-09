@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://postgres:5432/deskpilot}
+    username: ${POSTGRES_USER:deskpilot}
+    password: ${POSTGRES_PASSWORD:deskpilot}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+deskpilot:
+  seed:
+    enabled: ${SEED_ENABLED:true}
+  dev-endpoints-enabled: ${DEV_ENDPOINTS_ENABLED:false}
+  kafka:
+    enabled: ${KAFKA_ENABLED:true}
+  sla:
+    redis-enabled: ${SLA_REDIS_ENABLED:true}
+  ai:
+    in-process: ${AI_IN_PROCESS:false}
+  notifications:
+    email-enabled: ${EMAIL_ENABLED:true}

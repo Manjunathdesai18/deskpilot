@@ -1,0 +1,15 @@
+worker:
+  api-base-url: http://localhost:8080
+  internal-token: test-internal-token
+  topic: ticket-events
+  group-id: deskpilot-ai-worker-test
+  concurrency: 1
+  timeout-seconds: 5
+
+spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+
+logging:
+  level:
+    root: WARN

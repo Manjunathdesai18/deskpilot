@@ -1,0 +1,22 @@
+deskpilot:
+  seed:
+    enabled: ${SEED_ENABLED:true}
+  dev-endpoints-enabled: true
+  ai:
+    in-process: true
+
+# Local mode is Docker-free: mail and Redis are absent, so they must not fail readiness.
+management:
+  health:
+    mail:
+      enabled: false
+    redis:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+
+logging:
+  level:
+    dev.deskpilot: DEBUG

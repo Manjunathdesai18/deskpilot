@@ -1,0 +1,33 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:deskpilot-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  flyway:
+    enabled: true
+    clean-disabled: false
+  kafka:
+    bootstrap-servers: localhost:9092
+
+deskpilot:
+  jwt:
+    secret: test-secret-test-secret-test-secret-1234
+  seed:
+    enabled: false
+  dev-endpoints-enabled: true
+  kafka:
+    enabled: false
+  sla:
+    redis-enabled: false
+    poll-interval-ms: 600000
+  ai:
+    in-process: true
+    provider: heuristic
+  notifications:
+    email-enabled: false
+
+logging:
+  level:
+    root: WARN
+    dev.deskpilot: INFO

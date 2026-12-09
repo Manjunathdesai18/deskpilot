@@ -1,0 +1,79 @@
+name: Release images
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  OWNER: manjunathdesai18
+
+jobs:
+  images:
+    name: Build and push ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            context: backend
+            image: deskpilot-api
+          - name: worker
+            context: ai-worker
+            image: deskpilot-ai-worker
+          - name: web
+            context: frontend
+            image: deskpilot-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/${{ matrix.image }}:${{ github.sha }}
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/${{ matrix.image }}:latest
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy:
+    name: Deploy main
+    needs: images
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+    steps:
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+        if: env.FLY_API_TOKEN != ''
+
+      - name: Deploy API
+        if: env.FLY_API_TOKEN != ''
+        run: >-
+          flyctl deploy --remote-only
+          --app ${{ vars.FLY_API_APP || 'deskpilot-api' }}
+          --image ghcr.io/${{ env.OWNER }}/deskpilot-api:${{ github.sha }}
+
+      - name: Deploy AI worker
+        if: env.FLY_API_TOKEN != ''
+        run: >-
+          flyctl deploy --remote-only
+          --app ${{ vars.FLY_WORKER_APP || 'deskpilot-ai-worker' }}
+          --image ghcr.io/${{ env.OWNER }}/deskpilot-ai-worker:${{ github.sha }}
+
+      - name: Trigger Vercel frontend deployment
+        if: env.VERCEL_DEPLOY_HOOK != ''
+        run: curl -fsS -X POST "$VERCEL_DEPLOY_HOOK"
